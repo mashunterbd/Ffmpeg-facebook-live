@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎬 FFmpeg Overlay + Scale Code Generator (Auto Calibrated ✅ Final)</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; background: #f7f7f7; }
+    .container { position: relative; display: inline-block; margin-top: 20px; }
+    video { width: 640px; height: auto; background: #000; border-radius: 4px; }
+    #logo {
+      position: absolute;
+      cursor: grab;
+      top: 10px; left: 10px;
+      width: 100px;
+      opacity: 0.9;
+      transition: opacity 0.2s;
+      border: 2px dashed #888;
+      border-radius: 3px;
+    }
+    #logo:active { cursor: grabbing; opacity: 0.7; }
+    .inputs { margin: 15px; }
+    #output {
+      background: #fff; padding: 10px; border: 1px solid #ccc;
+      width: 640px; margin: 20px auto; text-align: left;
+      font-family: monospace; white-space: pre-wrap;
+    }
+    #resizeHandle {
+      position: absolute;
+      width: 12px; height: 12px;
+      background: #007bff;
+      bottom: -6px; right: -6px;
+      border-radius: 50%;
+      cursor: nwse-resize;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>🎥 FFmpeg Overlay + Scale Position Generator (Auto Calibrated ✅ Final)</h2>
+
+  <div class="inputs">
+    <label>🎞️ Select Video: </label><input type="file" id="videoInput" accept="video/*"><br><br>
+    <label>🖼️ Select Logo: </label><input type="file" id="logoInput" accept="image/*"><br><br>
+    <small id="videoRes">🕓 Video Resolution: Waiting for video...</small>
+  </div>
+
+  <div class="container" id="videoContainer">
+    <video id="video" controls></video>
+    <img id="logo" style="display:none;">
+    <div id="resizeHandle" style="display:none;"></div>
+  </div>
+
+  <div id="output">
+    <b>🧠 FFmpeg Filter Code:</b><br>
+    <span id="ffmpegCode">overlay=0:0</span>
+  </div>
+
+<script>
+  const video = document.getElementById('video');
+  const logo = document.getElementById('logo');
+  const handle = document.getElementById('resizeHandle');
+  const container = document.getElementById('videoContainer');
+  const videoRes = document.getElementById('videoRes');
+  const codeBox = document.getElementById('ffmpegCode');
+
+  let isDragging = false, isResizing = false;
+  let offsetX, offsetY, startX, startWidth;
+  let videoActualW = 0, videoActualH = 0;
+
+  // Load video
+  document.getElementById('videoInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    video.src = URL.createObjectURL(file);
+    videoRes.textContent = "🔍 Detecting video resolution...";
+    
+    // ভিডিওর মেটাডাটা লোড হওয়ার জন্য ইভেন্ট লিসেনার যোগ করুন
+    video.addEventListener('loadedmetadata', handleVideoLoaded);
+    video.addEventListener('loadeddata', handleVideoLoaded);
+    video.addEventListener('canplay', handleVideoLoaded);
+  });
+
+  // ভিডিও লোড হওয়ার পর রেজোলিউশন ডিটেক্ট করা
+  function handleVideoLoaded() {
+    if (video.videoWidth && video.videoHeight) {
+      videoActualW = video.videoWidth;
+      videoActualH = video.videoHeight;
+      videoRes.textContent = `📏 Video Resolution: ${videoActualW}x${videoActualH}`;
+      updateCode();
+      
+      // ইভেন্ট লিসেনার রিমুভ করুন যেন বার বার কল না হয়
+      video.removeEventListener('loadedmetadata', handleVideoLoaded);
+      video.removeEventListener('loadeddata', handleVideoLoaded);
+      video.removeEventListener('canplay', handleVideoLoaded);
+    } else {
+      // যদি এখনও রেজোলিউশন না মেলে, তাহলে রিট্রাই করুন
+      setTimeout(detectResolution, 100);
+    }
+  }
+
+  // রিট্রাই মেকানিজম সহ রেজোলিউশন ডিটেক্ট
+  function detectResolution(attempts = 0) {
+    if (video.videoWidth && video.videoHeight) {
+      videoActualW = video.videoWidth;
+      videoActualH = video.videoHeight;
+      videoRes.textContent = `📏 Video Resolution: ${videoActualW}x${videoActualH}`;
+      updateCode();
+    } else if (attempts < 30) {
+      // 30 বার পর্যন্ত রিট্রাই করুন (প্রতি 200ms)
+      setTimeout(() => detectResolution(attempts + 1), 200);
+    } else {
+      videoRes.textContent = "⚠️ Failed to detect resolution. Please reload the video.";
+    }
+  }
+
+  // Load logo
+  document.getElementById('logoInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (file) {
+      logo.src = URL.createObjectURL(file);
+      logo.style.display = 'block';
+      handle.style.display = 'block';
+      
+      // লোগো লোড হওয়ার পর হ্যান্ডেল আপডেট করুন
+      logo.onload = function() {
+        updateHandle();
+        updateCode();
+      };
+    }
+  });
+
+  // Update handle position
+  function updateHandle() {
+    handle.style.left = (logo.offsetLeft + logo.offsetWidth - 6) + 'px';
+    handle.style.top = (logo.offsetTop + logo.offsetHeight - 6) + 'px';
+  }
+
+  // Drag & Resize
+  logo.addEventListener('mousedown', e => {
+    if (e.target === handle) return;
+    isDragging = true;
+    offsetX = e.offsetX;
+    offsetY = e.offsetY;
+  });
+  
+  document.addEventListener('mouseup', () => { 
+    isDragging = false; 
+    isResizing = false; 
+  });
+  
+  document.addEventListener('mousemove', e => {
+    const rect = container.getBoundingClientRect();
+    if (isDragging) {
+      let x = e.clientX - rect.left - offsetX;
+      let y = e.clientY - rect.top - offsetY;
+      x = Math.max(0, Math.min(x, rect.width - logo.width));
+      y = Math.max(0, Math.min(y, rect.height - logo.height));
+      logo.style.left = x + 'px';
+      logo.style.top = y + 'px';
+      updateHandle();
+      updateCode();
+    } else if (isResizing) {
+      const newWidth = Math.max(20, startWidth + (e.clientX - startX));
+      logo.style.width = newWidth + 'px';
+      updateHandle();
+      updateCode();
+    }
+  });
+
+  // Resize handle event
+  handle.addEventListener('mousedown', e => {
+    e.stopPropagation();
+    isResizing = true;
+    startX = e.clientX;
+    startWidth = logo.offsetWidth;
+  });
+
+  // FFmpeg code generator
+  function updateCode() {
+    if (!videoActualW || !videoActualH) {
+      codeBox.textContent = "⚠️ Waiting for video resolution...";
+      return;
+    }
+
+    const rect = container.getBoundingClientRect();
+    const scaleX = videoActualW / rect.width;
+    const scaleY = videoActualH / rect.height;
+
+    const trueX = Math.round(logo.offsetLeft * scaleX);
+    const trueY = Math.round(logo.offsetTop * scaleY);
+    const trueWidth = Math.round(logo.offsetWidth * scaleX);
+
+    const code = `-filter_complex "[1:v]scale=${trueWidth}:-1[logo];[0:v][logo]overlay=${trueX}:${trueY}"`;
+    codeBox.textContent = code;
+  }
+  
+  // ভিডিওর সাইজ পরিবর্তন হলে কোড আপডেট করুন
+  video.addEventListener('resize', updateCode);
+  window.addEventListener('resize', updateCode);
+</script>
+
+</body>
+</html>
